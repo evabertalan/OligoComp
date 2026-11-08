@@ -257,10 +257,9 @@ if not output_folder or not psf or not dcd:
     st.stop()
 
 
-
 st.divider()
 
-st.header("Shared parameters")
+st.header("Parameters for OligoComp calculations")
 
 st.subheader("Trajectory reading steps")
 
@@ -319,13 +318,13 @@ max_water = c4.number_input(
 c1, c2 = st.columns(2)
 with c1:
     donor_text = st.text_input(
-        "Additional donors",
+        "Additional H-bond donors",
         value="",
         help="Comma-separated atom names, e.g. `N, S`.",
     )
 with c2:
     acceptor_text = st.text_input(
-        "Additional acceptors",
+        "Additional H-bonf acceptors",
         value="",
         help="Comma-separated atom names, e.g. `O, F`.",
     )
@@ -333,10 +332,13 @@ with c2:
 donors = python_list_string(donor_text)
 acceptors = python_list_string(acceptor_text)
 
-
+include_backbone = st.checkbox(
+    "Include backbone ↔ side-chain interactions",
+    value=False,
+)
 
 conservation_threshold = st.number_input(
-    "Conservation threshold",
+    "Conservation of H-bond graph edges and nodes between monomers of homo-oligomers",
     value=0.9,
     min_value=0.0,
     max_value=1.0,
@@ -345,13 +347,13 @@ conservation_threshold = st.number_input(
 )
 
 selection = st.text_input(
-    "Selection to perform the analysis on, in a form of an MDAnalysis selection sting. ",
+    "* Static selection for H-bond network computation (in a form of an MDAnalysis selection sting)",
     "protein",
     help="Default is protein. Documentation of the selection language: `https://userguide.mdanalysis.org/stable/selections.html`",
 )
 
 res_id_label_shift = st.number_input(
-    "Residue ID label shift",
+    "Residue number shift for plotting",
     value=0,
     step=1,
     help=(
@@ -363,7 +365,7 @@ res_id_label_shift = st.number_input(
 segment_input = st.text_input(
     "Segment names (optional)",
     value="",
-    help="Names of the segments as given in the topology separated by a comma. These are the different segments or chains between the conserved and difference graphs will be calculated. If non is given, all protein segments will be used.",
+    help="* Names of the segments, separated by a comma. Segment names must be the same as used for the selection (MDAnalysis compatible). These are the segments for which conserved and difference graphs will be computed. By default, all protein segments will be used for the graph computation.",
 )
 segment_names = [x.strip() for x in segment_input.split(",") if x.strip()]
 
@@ -436,7 +438,7 @@ if "oligocomp_calculations" not in st.session_state:
     st.session_state.oligocomp_calculations = [
         {
             "uid": str(time.time()),
-            "name": "full_graph",
+            "name": "calculation_1",
         }
     ]
 
@@ -460,7 +462,7 @@ if top1.button("➕ Add calculation"):
 
 if top2.button("Reset calculations"):
     st.session_state.oligocomp_calculations = [
-        {"uid": str(time.time()), "name": "full_graph"}
+        {"uid": str(time.time()), "name": "calculation_1"}
     ]
     st.rerun()
 
@@ -488,7 +490,7 @@ for i, item in enumerate(st.session_state.oligocomp_calculations):
             mode = st.selectbox(
                 "Graph calculation mode",
                 [
-                    "Full graph",
+                    "H-bond graph for the entire selection",
                     "Connected component from root",
                     "Path between two nodes",
                 ],
@@ -539,11 +541,7 @@ for i, item in enumerate(st.session_state.oligocomp_calculations):
 
 
 
-            include_backbone = st.checkbox(
-                "Include backbone ↔ side-chain interactions",
-                key=f"shift_{uid}",
-                value=False,
-            )
+
 
 
             collect_angles = False
