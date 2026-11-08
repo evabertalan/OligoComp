@@ -53,6 +53,7 @@ def build_command(calc, glob):
         "--additional_acceptors", f'"{bash_double_quote(glob["acceptors"])}"',
         "--step", str(calc["step"]),
         "--wrap_dcd", str(calc["wrap_dcd"]).lower(),
+        "--write_wrapped_traj_to", str(calc["write_wrapped_traj_to"]),
         "--plot_parameters", '"$PLOT_PARAMETERS"',
         "--res_id_label_shift", str(calc["res_id_label_shift"]),
     ]
@@ -242,10 +243,35 @@ dcd = st.text_input(
 
 
 wrap_dcd = st.selectbox(
-    "PBC wrapping",
-    [True, False],
-    help="Passed to `--wrap_dcd true|false`.",
+    "Apply PBC wrapping",
+    options=[None, "fast", "centered"],
+    index=1,
+    format_func=lambda x: "None (no wrapping)" if x is None else x,
+    help=(
+        "Apply periodic boundary condition (PBC) handling to the trajectory.\n\n"
+        "- 'fast': simple wrapping\n"
+        "- 'centered': unwrap + center + rewrap solvent. This wrapping method is much slower than the fast option.\n"
+        "- None: no wrapping applied"
+    ),
 )
+
+write_wrapped_traj_to = None
+if wrap_dcd is not None:
+    if st.checkbox("Write PBC wrapped trajectories as new files"):
+        write_wrapped_traj_to = st.text_input(
+            "Output directory for wrapped trajectories",
+            value="",
+            placeholder="e.g. /path/to/output/",
+            help=(
+                "Path to a directory where wrapped trajectory files will be written. "
+            ),
+        ).strip()
+        st.caption(
+            f"**The PBC wrapped try will be written in:** `{write_wrapped_traj_to}`"
+        )
+
+        if write_wrapped_traj_to.strip() == "":
+            write_wrapped_traj_to = None
 
 if output_folder:
     st.caption(f"Log file: `{output_folder}/oligocomp_{run_name}.log`")
@@ -581,6 +607,7 @@ for i, item in enumerate(st.session_state.oligocomp_calculations):
                     "segment_names": segment_names,
                     "residuewise": residuewise,
                     "wrap_dcd": wrap_dcd,
+                    "write_wrapped_traj_to": write_wrapped_traj_to,
                     "res_id_label_shift": int(res_id_label_shift),
                     "include_backbone": include_backbone,
                     "no_label_plots": no_label_plots,

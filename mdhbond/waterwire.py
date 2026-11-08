@@ -64,7 +64,8 @@ class WireAnalysis(NetworkAnalysis):
         residuewise=True,
         add_donors_without_hydrogen=False,
         restore_filename=None,
-        wrap_dcd=False,
+        wrap_dcd=None,
+        write_wrapped_traj_to=None,
     ):
 
         super(WireAnalysis, self).__init__(
@@ -86,6 +87,7 @@ class WireAnalysis(NetworkAnalysis):
             add_donors_without_hydrogen=add_donors_without_hydrogen,
             restore_filename=restore_filename,
             wrap_dcd=wrap_dcd,
+            write_wrapped_traj_to=write_wrapped_traj_to,
         )
 
         if restore_filename != None:
