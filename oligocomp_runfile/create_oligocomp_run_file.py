@@ -66,6 +66,10 @@ def build_command(calc, glob):
         parts.extend(["--start", str(calc["start"])])
     if calc["stop"] is not None:
         parts.extend(["--stop", str(calc["stop"])])
+    if calc["frame_time"] is not None:
+        parts.extend(["--frame_time", str(int(calc["frame_time"]))])
+    if calc["frame_time_unit"] is not None:
+        parts.extend(["--frame_time_unit", str(calc["frame_time_unit"])])
 
     if not calc["residuewise"]:
         parts.append("--atomewise")
@@ -286,6 +290,33 @@ if not output_folder or not psf or not dcd:
 st.divider()
 
 st.header("Parameters for OligoComp calculations")
+
+
+st.subheader("Time between trajectory frames")
+o1 = "Use the default MDAnalysis time step"
+o2 = "Specify a custom time step between frames"
+reading_option = st.radio(
+    "How should the time between trajectory frames be determined?",
+    [o1, o2],
+)
+
+if reading_option == o2:
+    c1, c2 = st.columns(2)
+    frame_time = c1.number_input(
+        "Time between two consecutive coordinate frames",
+        value=1,
+        min_value=1,
+        step=1,
+    )
+
+    frame_time_unit = c2.selectbox(
+        "Unit for the time",
+        ['fs', 'ps', 'ns']
+    )
+else:
+    frame_time = None
+    frame_time_unit = None
+
 
 st.subheader("Trajectory reading steps")
 
@@ -595,6 +626,8 @@ for i, item in enumerate(st.session_state.oligocomp_calculations):
                     "root_node": root_node,
                     "start_node": start_node,
                     "goal_node": goal_node,
+                    "frame_time_unit": frame_time_unit,
+                    "frame_time": frame_time,
                     "start": start,
                     "stop": stop,
                     "step": int(step),
