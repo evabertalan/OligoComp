@@ -304,14 +304,15 @@ if reading_option == o2:
     c1, c2 = st.columns(2)
     frame_time = c1.number_input(
         "Time between two consecutive coordinate frames",
-        value=1,
+        value=10,
         min_value=1,
         step=1,
     )
 
     frame_time_unit = c2.selectbox(
         "Unit for the time",
-        ['fs', 'ps', 'ns']
+        ['fs', 'ps', 'ns'],
+        index=1
     )
 else:
     frame_time = None

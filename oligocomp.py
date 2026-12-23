@@ -101,6 +101,8 @@ class OligoComp:
         dont_save_graph_objects=False,
         inter_monomer=False,
         collect_angles=False,
+        frame_time=None,
+        frame_time_unit=None
     ):
         self.distance = distance
         self.connected_component_root = connected_component_root
@@ -137,7 +139,7 @@ class OligoComp:
             f"Calculating H-bonds {'residuewise' if self.residuewise else 'atomwise'}"
         )
 
-        for segment in self.segments:
+        for i, segment in enumerate(self.segments):
             self.logger.info(
                 f"""Loading {len(self.dcd_files)} trajectory files for segment {segment}.
                 From frame {1 if start is None else start} until frame {'last' if stop is None else stop} with a step size of {step}."""
@@ -168,6 +170,48 @@ class OligoComp:
             )
 
             angles_per_frame = wba.set_water_wires(water_in_convex_hull=max_water, max_water=max_water)
+
+            if i == 0:
+                self.logger.info(f"Total Number of frames in the input DCD files: {wba._universe.trajectory.n_frames}")
+                self.logger.info(f"Number of frames requested for analysis: {len([0 for i in wba._universe.trajectory[start:stop:step]])}")
+
+                if frame_time is None and frame_time_unit is None:
+                    self.logger.info(f"Time between two consecutive coordinate frames in the input DCD files: {round(wba._universe.trajectory.dt, 2)} ps")
+                    if step != 1:
+                        self.logger.info(f"Time between two consecutive coordinate frames read: {round(wba._universe.trajectory.dt * step, 2)} ps")
+
+                    self.logger.info(f"Total trajectory length of the input DCD files: {round(wba._universe.trajectory.totaltime / 1000, 2)} ns")
+
+                    beg = wba._universe.trajectory[0 if start is None else start].time / 1000
+                    end = wba._universe.trajectory[-1 if stop is None else stop].time / 1000
+
+                    self.logger.info(f"Start time: {beg:.2f} ns")
+                    self.logger.info(f"End time: {end:.2f} ns")
+                    self.logger.info(f"Read trajectory length: {end - beg:.2f} ns")
+                else:
+                    unit_conversion = {  # Convert frame time to ps
+                        "fs": 0.001,
+                        "ps": 1.0,
+                        "ns": 1000.0
+                    }
+
+                    frame_time_ps = frame_time * unit_conversion[frame_time_unit]
+                    n_frames = len(wba._universe.trajectory)
+                    input_trajectory_length_ns = ((n_frames - 1) * frame_time_ps / 1000)
+
+                    start_idx, stop_idx, step_idx = slice(
+                        start, stop, step
+                    ).indices(n_frames)
+
+                    read_trajectory_length_ns = (
+                        (stop_idx - start_idx) * frame_time_ps / 1000
+                    )
+                    self.logger.info(f"Time between two consecutive coordinate frames in the input DCD files: {round(frame_time, 2)} {frame_time_unit}")
+                    if step != 1:
+                        self.logger.info(f"Time between two consecutive coordinate frames read: {round(frame_time * step, 2)} {frame_time_unit}")
+
+                    self.logger.info(f"Total trajectory length of the input DCD files: {input_trajectory_length_ns:.2f} ns")
+                    self.logger.info(f"Read trajectory length: {read_trajectory_length_ns:.2f} ns")
 
             wba.compute_average_water_per_wire()
             if connected_component_root:
@@ -1295,6 +1339,18 @@ def main():
         help="Search for paths between start and end nodes. Prove parameter in a form of --path start_node end_node.  Node name has to be given in a form of resname-resid e.g: ASP-213",
     )
 
+    parser.add_argument(
+        "--frame_time",
+        type=int,
+        help="Time between two consecutive coordinate frames",
+    )
+
+    parser.add_argument(
+        "--frame_time_unit",
+        type=str,
+        help="Unit of time",
+    )
+
     args = parser.parse_args()
 
     base = os.path.basename(args.psf)
@@ -1352,7 +1408,9 @@ def main():
         path=path,
         occupancy=float(args.occupancy),
         dont_save_graph_objects=args.dont_save_graph_objects,
-        collect_angles=args.collect_angles
+        collect_angles=args.collect_angles,
+        frame_time=args.frame_time,
+        frame_time_unit=args.frame_time_unit,
     )
     oligo_comp.plot_graphs(
         label_nodes=True,
@@ -1425,7 +1483,9 @@ def main():
             path=path,
             occupancy=float(args.occupancy),
             dont_save_graph_objects=args.dont_save_graph_objects,
-            inter_monomer=args.inter_monomer
+            inter_monomer=args.inter_monomer,
+            frame_time=args.frame_time,
+            frame_time_unit=args.frame_time_unit,
         )
         oligo_comp_inter.plot_graphs(
             label_nodes=True,
